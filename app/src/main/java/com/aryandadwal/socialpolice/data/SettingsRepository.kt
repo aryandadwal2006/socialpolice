@@ -28,7 +28,7 @@ class SettingsRepository(context: Context) {
                 blockExplore = preferences[BLOCK_EXPLORE] ?: true,
                 blockSuggestedPosts = preferences[BLOCK_SUGGESTED] ?: true,
                 blockSponsoredContent = preferences[BLOCK_SPONSORED] ?: true,
-                hideStories = preferences[HIDE_STORIES] ?: true,
+                hideStories = preferences[HIDE_STORIES] ?: false,
                 hideHomeFeed = preferences[HIDE_HOME_FEED] ?: false,
                 allowDirectShares = preferences[ALLOW_DIRECT_SHARES] ?: true
             )
