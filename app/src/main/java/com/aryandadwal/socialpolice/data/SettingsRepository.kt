@@ -29,7 +29,8 @@ class SettingsRepository(context: Context) {
                 blockSuggestedPosts = preferences[BLOCK_SUGGESTED] ?: true,
                 blockSponsoredContent = preferences[BLOCK_SPONSORED] ?: true,
                 hideStories = preferences[HIDE_STORIES] ?: false,
-                hideHomeFeed = preferences[HIDE_HOME_FEED] ?: false
+                hideHomeFeed = preferences[HIDE_HOME_FEED] ?: false,
+                allowDirectShares = preferences[ALLOW_DIRECT_SHARES] ?: true
             )
         }
 
@@ -43,6 +44,7 @@ class SettingsRepository(context: Context) {
             preferences[BLOCK_SPONSORED] = values.blockSponsoredContent
             preferences[HIDE_STORIES] = values.hideStories
             preferences[HIDE_HOME_FEED] = values.hideHomeFeed
+            preferences[ALLOW_DIRECT_SHARES] = values.allowDirectShares
         }
     }
 
@@ -68,5 +70,6 @@ class SettingsRepository(context: Context) {
         private val BLOCK_SPONSORED = booleanPreferencesKey("block_sponsored_content")
         private val HIDE_STORIES = booleanPreferencesKey("hide_stories")
         private val HIDE_HOME_FEED = booleanPreferencesKey("hide_home_feed")
+        private val ALLOW_DIRECT_SHARES = booleanPreferencesKey("allow_direct_shares")
     }
 }
