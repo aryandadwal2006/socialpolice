@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -56,6 +57,9 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
     private var currentSettings = AppSettings()
     private var overlaySignature = ""
     private var lastDiagnosticSignature = ""
+    private var recentNavigationTapLabel: String? = null
+    private var recentNavigationTapResourceId: String? = null
+    private var recentNavigationTapExpiresAt = 0L
 
     private val inspectRunnable = Runnable { inspectAndApply() }
 
@@ -79,7 +83,8 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             notificationTimeout = 150
             flags = flags or
                 AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
-                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
         }
 
         FilterDiagnostics.setServiceConnected(this, true)
@@ -103,7 +108,10 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             return
         }
 
-        scheduleInspection(180)
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            recordNavigationTap(event)
+        }
+        scheduleInspection(140)
     }
 
     override fun onInterrupt() {
@@ -201,7 +209,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         } else {
             finalTargets.joinToString { it.title }
         }
-        val diagnosticAction = if (classification.surface == InstagramSurface.UNKNOWN) {
+        val diagnosticAction = if (!classification.safeToEnforce) {
             val relevantIds = snapshot.signals.navigationResourceIds
                 .filter { id ->
                     listOf("tab", "nav", "home", "reel", "profile", "direct", "explore", "search")
@@ -215,15 +223,19 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 .filter {
                     it in setOf(
                         "home", "reels", "explore", "search_and_explore",
-                        "messages", "direct", "messenger", "profile"
+                        "messages", "direct", "messenger", "profile", "search"
                     )
                 }
                 .distinct()
                 .take(8)
                 .joinToString(",")
                 .ifBlank { "none" }
-            "Unrecognized: ${classification.reason}; nodes=${snapshot.visitedNodes}; " +
-                "bottomNavNodes=${snapshot.navigationNodeCount}; ids=[${relevantIds}]; labels=[${knownLabels}]"
+            val tapHint = recentNavigationTapLabel
+                ?.takeIf { SystemClock.elapsedRealtime() <= recentNavigationTapExpiresAt }
+                ?: "none"
+            "Not enforced: ${classification.reason}; nodes=${snapshot.visitedNodes}; " +
+                "bottomNavNodes=${snapshot.navigationNodeCount}; ids=[${relevantIds}]; " +
+                "labels=[${knownLabels}]; tap=[${tapHint}]"
         } else {
             action
         }
@@ -240,6 +252,82 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
 
         syncOverlays(finalTargets)
     }
+
+    /**
+     * Remember an explicit tap on a known navigation control for a short window.
+     * Some Instagram builds do not expose selected/checked state on tab nodes.
+     * A tap hint is accepted only for an exact tab label or known tab resource ID
+     * in the bottom navigation area, and is never persisted.
+     */
+    private fun recordNavigationTap(event: AccessibilityEvent) {
+        var candidate = event.source ?: return
+        val screenHeight = resources.displayMetrics.heightPixels
+
+        repeat(5) {
+            val node = candidate ?: return
+            if (node.packageName?.toString() != InstagramSurfaceClassifier.INSTAGRAM_PACKAGE) {
+                return
+            }
+
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            val resourceId = node.viewIdResourceName.orEmpty()
+                .substringAfterLast(":id/")
+                .substringAfterLast('/')
+                .lowercase()
+            val rawLabel = node.contentDescription?.toString()
+                ?.takeIf { it.isNotBlank() }
+                ?: node.text?.toString()?.takeIf { it.isNotBlank() }
+            val canonicalLabel = canonicalNavigationLabel(rawLabel, resourceId, bounds, screenHeight)
+
+            if (canonicalLabel != null) {
+                recentNavigationTapLabel = canonicalLabel
+                recentNavigationTapResourceId = resourceId.takeIf(::isKnownNavigationResourceId)
+                recentNavigationTapExpiresAt = SystemClock.elapsedRealtime() + NAVIGATION_TAP_TTL_MS
+                return
+            }
+
+            candidate = node.parent
+        }
+    }
+
+    private fun canonicalNavigationLabel(
+        rawLabel: String?,
+        resourceId: String,
+        bounds: Rect,
+        screenHeight: Int
+    ): String? {
+        val label = rawLabel?.trim()?.lowercase()?.replace(Regex("\\\\s+"), " ") ?: return null
+        val inBottomNavigation = bounds.height() > 0 &&
+            bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt()
+        val knownTabId = isKnownNavigationResourceId(resourceId)
+
+        val canonical = when (label) {
+            "home" -> "home"
+            "reels" -> "reels"
+            "explore", "search and explore" -> "explore"
+            "messages" -> "messages"
+            "direct" -> "direct"
+            "messenger" -> "messenger"
+            "profile" -> "profile"
+            "search" -> if (inBottomNavigation && (resourceId.contains("search") || knownTabId)) {
+                "search_and_explore"
+            } else null
+            else -> null
+        } ?: return null
+
+        return canonical.takeIf { inBottomNavigation || knownTabId }
+    }
+
+    private fun isKnownNavigationResourceId(resourceId: String): Boolean =
+        resourceId in setOf(
+            "home_tab", "tab_home", "feed_tab",
+            "reels_tab", "tab_reels", "clips_tab",
+            "explore_tab", "tab_explore", "search_discover_tab",
+            "search_tab", "tab_search", "search_and_explore_tab",
+            "direct_tab", "tab_direct", "direct_inbox_tab",
+            "profile_tab", "tab_profile"
+        )
 
     private fun collectSnapshot(
         root: AccessibilityNodeInfo,
@@ -264,10 +352,14 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             node.getBoundsInScreen(bounds)
             val rawId = node.viewIdResourceName.orEmpty()
             val normalizedId = rawId.substringAfterLast(":id/").substringAfterLast('/').lowercase()
-            val nodeValue = if (bounds.width() > 0 && bounds.height() > 0 &&
+            val bottomNavigationZone =
+                bounds.width() > 0 &&
+                bounds.height() > 0 &&
                 bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt() &&
                 bounds.top <= screenHeight
-            ) {
+            val knownNavigationId = isKnownNavigationResourceId(normalizedId)
+            val navigationCandidate = bottomNavigationZone || knownNavigationId
+            val nodeValue = if (navigationCandidate) {
                 node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
                     ?: node.text?.toString()?.takeIf { it.isNotBlank() }
             } else {
@@ -275,13 +367,8 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             }
 
             val selected = inheritedSelected || node.isSelected || (node.isCheckable && node.isChecked)
-            val bottomNavigationZone =
-                bounds.width() > 0 &&
-                bounds.height() > 0 &&
-                bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt() &&
-                bounds.top <= screenHeight
 
-            if (bottomNavigationZone) {
+            if (navigationCandidate) {
                 navigationNodeCount += 1
                 if (normalizedId.isNotBlank()) {
                     navigationIds += normalizedId
@@ -328,6 +415,14 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         }
 
         visit(root, 0, false)
+
+        if (SystemClock.elapsedRealtime() <= recentNavigationTapExpiresAt) {
+            recentNavigationTapLabel?.let(selectedNavigationLabels::add)
+            recentNavigationTapResourceId?.let(selectedNavigationIds::add)
+        } else {
+            recentNavigationTapLabel = null
+            recentNavigationTapResourceId = null
+        }
 
         return UiSnapshot(
             signals = InstagramUiSignals(
@@ -688,7 +783,8 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val MAX_TREE_DEPTH = 24
-        private const val MAX_TREE_NODES = 2500
+        private const val MAX_TREE_NODES = 3500
+        private const val NAVIGATION_TAP_TTL_MS = 3_500L
         private const val MAX_ANCESTOR_SEARCH = 6
         private const val MAX_FEED_MARKERS = 6
         private const val MAX_SIMULTANEOUS_BLOCKERS = 3

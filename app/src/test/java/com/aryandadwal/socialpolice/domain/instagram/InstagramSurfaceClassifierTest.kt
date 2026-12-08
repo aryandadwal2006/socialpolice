@@ -93,13 +93,15 @@ class InstagramSurfaceClassifierTest {
         val profile = classifier.classify(
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
-                navigationResourceIds = setOf("profile_tab")
+                navigationResourceIds = setOf("profile_tab"),
+                selectedNavigationResourceIds = setOf("profile_tab")
             )
         )
         val directMessages = classifier.classify(
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
-                navigationResourceIds = setOf("direct_tab")
+                navigationResourceIds = setOf("direct_tab"),
+                selectedNavigationResourceIds = setOf("direct_tab")
             )
         )
 
@@ -108,6 +110,21 @@ class InstagramSurfaceClassifierTest {
         assertFalse(classifier.shouldBlock(profile, AppSettings.forPreset(ModePreset.FRIENDS)))
         assertFalse(classifier.shouldBlock(directMessages, AppSettings.forPreset(ModePreset.MESSAGES_ONLY)))
         assertFalse(classifier.shouldBlock(directMessages, AppSettings.forPreset(ModePreset.STRICT)))
+    }
+
+    @Test
+    fun selectedSearchTabClassifiesAsExplore() {
+        val match = classifier.classify(
+            InstagramUiSignals(
+                packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
+                navigationResourceIds = setOf("home_tab", "search_tab"),
+                selectedNavigationLabels = setOf("search_and_explore")
+            )
+        )
+
+        assertEquals(InstagramSurface.EXPLORE, match.surface)
+        assertTrue(match.safeToEnforce)
+        assertTrue(classifier.shouldBlock(match, AppSettings.forPreset(ModePreset.FRIENDS)))
     }
 
     @Test
