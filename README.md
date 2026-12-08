@@ -15,7 +15,7 @@ Build in layers, not as a giant all-at-once assistant:
 3. **Personal agent:** prepare replies, react to supported shared content, coordinate plans, and integrate with email and calendars through official, consent-based APIs.
 4. **Life coordination:** voice interaction, outbound decision requests, meeting coordination, and disclosed AI delegates.
 
-The first release is an Android-first SocialLite-class product. The architecture should leave clean extension points for later capabilities, but the first release must not depend on an LLM, cloud account, or access to private messages.
+The first release is an Android-first friends-only social experience inspired by SocialLite's feature-level filtering. The architecture should leave clean extension points for later capabilities, but the first release must not depend on an LLM, cloud account, or access to private messages.
 
 ## First-release scope
 
@@ -42,6 +42,11 @@ Never silently impersonate the user. Never initiate contact, make commitments, s
 - [Future AI and social-agent design](docs/AI_AGENT_VISION.md)
 - [Platform constraints and competitive landscape](docs/PLATFORM_CONSTRAINTS.md)
 - [Roadmap, validation gates, and risks](docs/ROADMAP_AND_RISKS.md)
+- [Friends Mode product and implementation specification](docs/FRIENDS_MODE.md)
+
+## Android application
+
+Open the repository in Android Studio and sync the Gradle project. The initial application lives in `app/` and uses Kotlin, Jetpack Compose, Material 3, and Preferences DataStore. The project pins Android Gradle Plugin 9.3.0, Kotlin Compose Compiler plugin 2.5.0, Gradle 9.5.0, and Compose BOM 2026.12.00. The Gradle wrapper properties are present; generate wrapper scripts/JAR through Android Studio or `gradle wrapper --gradle-version 9.5.0` if your environment requires them.
 
 ## Initial technical direction
 
@@ -56,7 +61,7 @@ Never silently impersonate the user. Never initiate contact, make commitments, s
 
 ## Current status
 
-Planning only. The GitHub repository was empty when planning began. No application code or existing product behavior has been assumed. The first engineering task should be a technical feasibility spike for Android app-usage detection and compliant intervention, not a large UI implementation.
+Android project initialized with a native Jetpack Compose interface, locally persisted Instagram mode preferences, and Home / Modes / Activity / Settings navigation. Friends Mode, Messages Only, Friends + Stories, Strict, and custom filter settings are represented in the UI. Native Instagram filtering is **not connected yet**; the current build is a functional settings/UI prototype. The next implementation task is a narrowly scoped Android AccessibilityService feasibility prototype, with explicit user disclosure and a device compatibility test matrix.
 
 ## Non-negotiable principles
 
