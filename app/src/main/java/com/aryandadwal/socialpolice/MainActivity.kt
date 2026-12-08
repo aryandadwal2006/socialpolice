@@ -16,8 +16,8 @@ import com.aryandadwal.socialpolice.data.SettingsRepository
 import com.aryandadwal.socialpolice.service.FilterDiagnostics
 import com.aryandadwal.socialpolice.service.FilterDiagnosticsSnapshot
 import com.aryandadwal.socialpolice.service.InstagramFilterAccessibilityService
-import com.aryandwal.socialpolice.ui.SocialPoliceApp
-import com.aryandwal.socialpolice.ui.theme.SocialPoliceTheme
+import com.aryandadwal.socialpolice.ui.SocialPoliceApp
+import com.aryandadwal.socialpolice.ui.theme.SocialPoliceTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

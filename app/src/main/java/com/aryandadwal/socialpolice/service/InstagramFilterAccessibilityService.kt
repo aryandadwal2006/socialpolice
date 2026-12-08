@@ -27,8 +27,8 @@ import com.aryandadwal.socialpolice.MainActivity
 import com.aryandadwal.socialpolice.data.AppSettings
 import com.aryandadwal.socialpolice.data.SettingsRepository
 import com.aryandadwal.socialpolice.domain.instagram.InstagramSurface
-import com.aryandwal.socialpolice.domain.instagram.InstagramSurfaceClassifier
-import com.aryandwal.socialpolice.domain.instagram.InstagramUiSignals
+import com.aryandadwal.socialpolice.domain.instagram.InstagramSurfaceClassifier
+import com.aryandadwal.socialpolice.domain.instagram.InstagramUiSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
