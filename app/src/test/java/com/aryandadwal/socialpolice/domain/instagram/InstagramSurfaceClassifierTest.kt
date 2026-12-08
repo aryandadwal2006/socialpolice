@@ -118,7 +118,7 @@ class InstagramSurfaceClassifierTest {
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
                 navigationResourceIds = setOf("home_tab", "search_tab"),
-                selectedNavigationLabels = setOf("search_and_explore")
+                selectedNavigationLabels = setOf("Search")
             )
         )
 

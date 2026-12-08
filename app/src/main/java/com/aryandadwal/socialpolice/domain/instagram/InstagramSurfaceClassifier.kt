@@ -137,7 +137,7 @@ class InstagramSurfaceClassifier(
 
         private val RESOURCE_SIGNATURES = mapOf(
             InstagramSurface.REELS to setOf("reels_tab", "tab_reels", "clips_tab", "tab_clips"),
-            InstagramSurface.EXPLORE to setOf("explore_tab", "tab_explore", "search_discover_tab"),
+            InstagramSurface.EXPLORE to setOf("explore_tab", "tab_explore", "search_discover_tab", "search_tab", "tab_search", "search_and_explore_tab"),
             InstagramSurface.HOME_FEED to setOf("home_tab", "tab_home", "feed_tab"),
             InstagramSurface.DM_INBOX to setOf("direct_tab", "tab_direct", "direct_inbox_tab"),
             InstagramSurface.DM_THREAD to setOf("direct_thread", "message_thread"),
@@ -145,8 +145,8 @@ class InstagramSurfaceClassifier(
         )
 
         private val LABEL_SIGNATURES = mapOf(
-            InstagramSurface.REELS to setOf("reels"),
-            InstagramSurface.EXPLORE to setOf("explore", "search_and_explore"),
+            InstagramSurface.REELS to setOf("reels", "clips"),
+            InstagramSurface.EXPLORE to setOf("explore", "search", "search_and_explore"),
             InstagramSurface.HOME_FEED to setOf("home"),
             InstagramSurface.DM_INBOX to setOf("messages", "direct", "messenger"),
             InstagramSurface.PROFILE to setOf("profile")
