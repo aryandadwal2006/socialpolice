@@ -156,6 +156,10 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 fullScreen = true
             )
         } else if (classification.surface == InstagramSurface.HOME_FEED) {
+            // Only inspect feed labels after the navigation controls identify
+            // the Home surface. DM/profile/story-viewer node text is not scanned.
+            val homeFeedMarkers = collectFeedMarkers(root, screenWidth, screenHeight)
+
             if (currentSettings.hideStories) {
                 snapshot.storiesTrayBounds?.let { bounds ->
                     targets += OverlayTarget(
@@ -168,7 +172,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 }
             }
 
-            snapshot.feedMarkers.forEach { marker ->
+            homeFeedMarkers.forEach { marker ->
                 val shouldBlock = when (marker.kind) {
                     InstagramContentMarker.SUGGESTED_POST ->
                         currentSettings.blockSuggestedPosts
@@ -233,9 +237,15 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             node.getBoundsInScreen(bounds)
             val rawId = node.viewIdResourceName.orEmpty()
             val normalizedId = rawId.substringAfterLast(":id/").substringAfterLast('/').lowercase()
-            val nodeValue = node.contentDescription?.toString()
-                ?.takeIf { it.isNotBlank() }
-                ?: node.text?.toString()?.takeIf { it.isNotBlank() }
+            val nodeValue = if (bounds.width() > 0 && bounds.height() > 0 &&
+                bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt() &&
+                bounds.top <= screenHeight
+            ) {
+                node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+                    ?: node.text?.toString()?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
 
             val selected = inheritedSelected || node.isSelected || (node.isCheckable && node.isChecked)
             val bottomNavigationZone =
@@ -262,19 +272,10 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                     normalizedId.contains("story_tray") ||
                     normalizedId.contains("row_feed_stories") ||
                     normalizedId.contains("stories_container")
-                val isStoriesLabel = nodeValue?.trim()?.equals("Stories", ignoreCase = true) == true
-                if ((isStoriesId || isStoriesLabel) && bounds.top >= 0 &&
+                if (isStoriesId && bounds.top >= 0 &&
                     bounds.top < (screenHeight * STORIES_ZONE_BOTTOM_FRACTION).toInt()
                 ) {
                     storiesTrayBounds = findStoriesTrayBounds(node, screenWidth, screenHeight)
-                }
-            }
-
-            if (!nodeValue.isNullOrBlank()) {
-                val marker = markerDetector.classify(nodeValue)
-                if (marker != null && feedMarkers.size < MAX_FEED_MARKERS) {
-                    val cardBounds = findFeedCardBounds(node, screenWidth, screenHeight)
-                    if (cardBounds != null) feedMarkers += FeedMarkerCandidate(marker, cardBounds)
                 }
             }
 
@@ -294,9 +295,49 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 selectedNavigationLabels = selectedNavigationLabels,
                 surfaceResourceIds = surfaceIds
             ),
-            feedMarkers = feedMarkers,
+            feedMarkers = emptyList(),
             storiesTrayBounds = storiesTrayBounds
         )
+    }
+
+    /**
+     * Run only for a screen already classified as Instagram HOME_FEED.
+     * Text is compared transiently against exact UI markers and never retained.
+     */
+    private fun collectFeedMarkers(
+        root: AccessibilityNodeInfo,
+        screenWidth: Int,
+        screenHeight: Int
+    ): List<FeedMarkerCandidate> {
+        val matches = mutableListOf<FeedMarkerCandidate>()
+        var visitedNodes = 0
+
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            if (depth > MAX_TREE_DEPTH || visitedNodes >= MAX_TREE_NODES ||
+                matches.size >= MAX_FEED_MARKERS
+            ) return
+
+            visitedNodes += 1
+            val text = node.contentDescription?.toString()
+                ?.takeIf { it.isNotBlank() }
+                ?: node.text?.toString()?.takeIf { it.isNotBlank() }
+
+            if (text != null) {
+                val marker = markerDetector.classify(text)
+                if (marker != null) {
+                    val cardBounds = findFeedCardBounds(node, screenWidth, screenHeight)
+                    if (cardBounds != null) matches += FeedMarkerCandidate(marker, cardBounds)
+                }
+            }
+
+            for (index in 0 until node.childCount) {
+                val child = node.getChild(index) ?: continue
+                visit(child, depth + 1)
+            }
+        }
+
+        visit(root, 0)
+        return matches
     }
 
     private fun findFeedCardBounds(
