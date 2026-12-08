@@ -6,7 +6,7 @@ enum class ModePreset(
 ) {
     FRIENDS(
         title = "Friends",
-        subtitle = "People you follow, stories and messages"
+        subtitle = "Followed posts and messages. No story tray."
     ),
     MESSAGES_ONLY(
         title = "Messages only",
@@ -46,8 +46,9 @@ data class AppSettings(
     val blockExplore: Boolean = true,
     val blockSuggestedPosts: Boolean = true,
     val blockSponsoredContent: Boolean = true,
-    val hideStories: Boolean = false,
-    val hideHomeFeed: Boolean = false
+    val hideStories: Boolean = true,
+    val hideHomeFeed: Boolean = false,
+    val allowDirectShares: Boolean = true
 ) {
     fun isEnabled(control: FilterControl): Boolean = when (control) {
         FilterControl.REELS -> blockReels
@@ -60,7 +61,17 @@ data class AppSettings(
 
     companion object {
         fun forPreset(preset: ModePreset): AppSettings = when (preset) {
-            ModePreset.FRIENDS,
+            ModePreset.FRIENDS -> AppSettings(
+                preset = preset,
+                blockReels = true,
+                blockExplore = true,
+                blockSuggestedPosts = true,
+                blockSponsoredContent = true,
+                hideStories = true,
+                hideHomeFeed = false,
+                allowDirectShares = true
+            )
+
             ModePreset.FRIENDS_AND_STORIES -> AppSettings(
                 preset = preset,
                 blockReels = true,
@@ -68,7 +79,8 @@ data class AppSettings(
                 blockSuggestedPosts = true,
                 blockSponsoredContent = true,
                 hideStories = false,
-                hideHomeFeed = false
+                hideHomeFeed = false,
+                allowDirectShares = true
             )
 
             ModePreset.MESSAGES_ONLY -> AppSettings(
@@ -78,7 +90,8 @@ data class AppSettings(
                 blockSuggestedPosts = true,
                 blockSponsoredContent = true,
                 hideStories = true,
-                hideHomeFeed = true
+                hideHomeFeed = true,
+                allowDirectShares = false
             )
 
             ModePreset.STRICT -> AppSettings(
@@ -88,10 +101,11 @@ data class AppSettings(
                 blockSuggestedPosts = true,
                 blockSponsoredContent = true,
                 hideStories = true,
-                hideHomeFeed = true
+                hideHomeFeed = true,
+                allowDirectShares = true
             )
 
-            ModePreset.CUSTOM -> AppSettings(preset = ModePreset.CUSTOM)
+            ModePreset.CUSTOM -> AppSettings(preset = ModePreset.CUSTOM, hideStories = false)
         }
     }
 }
