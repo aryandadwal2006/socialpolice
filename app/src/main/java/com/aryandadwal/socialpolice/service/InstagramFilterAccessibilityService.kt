@@ -260,7 +260,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
      * in the bottom navigation area, and is never persisted.
      */
     private fun recordNavigationTap(event: AccessibilityEvent) {
-        var candidate = event.source ?: return
+        var candidate: AccessibilityNodeInfo? = event.source ?: return
         val screenHeight = resources.displayMetrics.heightPixels
 
         repeat(5) {
@@ -297,7 +297,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         bounds: Rect,
         screenHeight: Int
     ): String? {
-        val label = rawLabel?.trim()?.lowercase()?.replace(Regex("\\\\s+"), " ") ?: return null
+        val label = rawLabel?.trim()?.lowercase()?.replace(Regex("\\s+"), " ") ?: return null
         val inBottomNavigation = bounds.height() > 0 &&
             bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt()
         val knownTabId = isKnownNavigationResourceId(resourceId)
@@ -314,20 +314,28 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 "search_and_explore"
             } else null
             else -> null
-        } ?: return null
+        } ?: surfaceLabelForNavigationResourceId(resourceId)
 
-        return canonical.takeIf { inBottomNavigation || knownTabId }
+        return canonical?.takeIf { inBottomNavigation || knownTabId }
+    }
+
+    private fun surfaceLabelForNavigationResourceId(resourceId: String): String? = when {
+        resourceId.contains("home_tab") || resourceId.contains("tab_home") ||
+            resourceId == "feed_tab" -> "home"
+        resourceId.contains("reels_tab") || resourceId.contains("tab_reels") ||
+            resourceId.contains("clips_tab") || resourceId.contains("tab_clips") -> "reels"
+        resourceId.contains("explore_tab") || resourceId.contains("tab_explore") ||
+            resourceId.contains("search_discover_tab") || resourceId.contains("search_and_explore_tab") ||
+            resourceId.contains("search_tab") || resourceId.contains("tab_search") -> "explore"
+        resourceId.contains("direct_tab") || resourceId.contains("tab_direct") ||
+            resourceId.contains("direct_inbox_tab") || resourceId.contains("inbox_tab") -> "direct"
+        resourceId.contains("profile_tab") || resourceId.contains("tab_profile") ||
+            resourceId.contains("tab_avatar") -> "profile"
+        else -> null
     }
 
     private fun isKnownNavigationResourceId(resourceId: String): Boolean =
-        resourceId in setOf(
-            "home_tab", "tab_home", "feed_tab",
-            "reels_tab", "tab_reels", "clips_tab",
-            "explore_tab", "tab_explore", "search_discover_tab",
-            "search_tab", "tab_search", "search_and_explore_tab",
-            "direct_tab", "tab_direct", "direct_inbox_tab",
-            "profile_tab", "tab_profile"
-        )
+        surfaceLabelForNavigationResourceId(resourceId) != null
 
     private fun collectSnapshot(
         root: AccessibilityNodeInfo,
@@ -372,7 +380,11 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 navigationNodeCount += 1
                 if (normalizedId.isNotBlank()) {
                     navigationIds += normalizedId
-                    if (selected) selectedNavigationIds += normalizedId
+                    if (selected) {
+                        selectedNavigationIds += normalizedId
+                        surfaceLabelForNavigationResourceId(normalizedId)
+                            ?.let(selectedNavigationLabels::add)
+                    }
                 }
                 if (!nodeValue.isNullOrBlank()) {
                     val label = nodeValue.trim()
