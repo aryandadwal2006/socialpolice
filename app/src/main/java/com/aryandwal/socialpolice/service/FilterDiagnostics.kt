@@ -34,7 +34,7 @@ object FilterDiagnostics {
         val prefs = preferences(context)
         val previousSignature = prefs.getString(KEY_LAST_BLOCK_SIGNATURE, "").orEmpty()
         val currentSignature = surface + "|" + action
-        val isBlocking = action != "No filter applied"
+        val isBlocking = action != "No filter applied" && !action.startsWith("Not enforced:")
 
         val editor = prefs.edit()
             .putString(KEY_SURFACE, surface)
