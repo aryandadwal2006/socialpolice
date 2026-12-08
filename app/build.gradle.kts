@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.aryandadwal.socialpolice"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.aryandadwal.socialpolice"
