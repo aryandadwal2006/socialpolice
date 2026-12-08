@@ -6,15 +6,15 @@ enum class ModePreset(
 ) {
     FRIENDS(
         title = "Friends",
-        subtitle = "Followed posts and messages. No story tray."
+        subtitle = "Followed posts, stories and messages"
     ),
     MESSAGES_ONLY(
         title = "Messages only",
         subtitle = "Open Instagram to conversations"
     ),
-    FRIENDS_AND_STORIES(
-        title = "Friends + Stories",
-        subtitle = "Keep followed posts, stories and messages"
+    FOLLOWING_ONLY(
+        title = "Following only",
+        subtitle = "Followed posts and messages. Stories hidden."
     ),
     STRICT(
         title = "Strict",
@@ -46,7 +46,7 @@ data class AppSettings(
     val blockExplore: Boolean = true,
     val blockSuggestedPosts: Boolean = true,
     val blockSponsoredContent: Boolean = true,
-    val hideStories: Boolean = true,
+    val hideStories: Boolean = false,
     val hideHomeFeed: Boolean = false,
     val allowDirectShares: Boolean = true
 ) {
@@ -67,18 +67,18 @@ data class AppSettings(
                 blockExplore = true,
                 blockSuggestedPosts = true,
                 blockSponsoredContent = true,
-                hideStories = true,
+                hideStories = false,
                 hideHomeFeed = false,
                 allowDirectShares = true
             )
 
-            ModePreset.FRIENDS_AND_STORIES -> AppSettings(
+            ModePreset.FOLLOWING_ONLY -> AppSettings(
                 preset = preset,
                 blockReels = true,
                 blockExplore = true,
                 blockSuggestedPosts = true,
                 blockSponsoredContent = true,
-                hideStories = false,
+                hideStories = true,
                 hideHomeFeed = false,
                 allowDirectShares = true
             )
