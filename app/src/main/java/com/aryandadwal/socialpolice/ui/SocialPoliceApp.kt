@@ -547,7 +547,7 @@ private fun ModeOptionCard(
     onClick: () -> Unit
 ) {
     val detail = when (preset) {
-        ModePreset.FRIENDS -> "Following, stories and DMs. No discovery feed."
+        ModePreset.FRIENDS -> "Followed posts and DMs. Stories hidden."
         ModePreset.MESSAGES_ONLY -> "DMs first. No home feed, stories or discovery."
         ModePreset.FRIENDS_AND_STORIES -> "Your followed accounts, their stories and DMs."
         ModePreset.STRICT -> "DMs and content opened from a direct share."
