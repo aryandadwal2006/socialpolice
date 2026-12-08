@@ -201,13 +201,39 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         } else {
             finalTargets.joinToString { it.title }
         }
+        val diagnosticAction = if (classification.surface == InstagramSurface.UNKNOWN) {
+            val relevantIds = snapshot.signals.navigationResourceIds
+                .filter { id ->
+                    listOf("tab", "nav", "home", "reel", "profile", "direct", "explore", "search")
+                        .any { token -> id.contains(token, ignoreCase = true) }
+                }
+                .take(8)
+                .joinToString(",")
+                .ifBlank { "none" }
+            val knownLabels = snapshot.signals.navigationLabels
+                .map { it.trim().lowercase().replace(Regex("\\s+"), "_") }
+                .filter {
+                    it in setOf(
+                        "home", "reels", "explore", "search_and_explore",
+                        "messages", "direct", "messenger", "profile"
+                    )
+                }
+                .distinct()
+                .take(8)
+                .joinToString(",")
+                .ifBlank { "none" }
+            "Unrecognized: ${classification.reason}; nodes=${snapshot.visitedNodes}; " +
+                "bottomNavNodes=${snapshot.navigationNodeCount}; ids=[${relevantIds}]; labels=[${knownLabels}]"
+        } else {
+            action
+        }
 
-        val diagnosticSignature = classification.surface.name + "|" + action
+        val diagnosticSignature = classification.surface.name + "|" + diagnosticAction
         if (diagnosticSignature != lastDiagnosticSignature) {
             FilterDiagnostics.recordInspection(
                 context = this,
                 surface = classification.surface.name,
-                action = action
+                action = diagnosticAction
             )
             lastDiagnosticSignature = diagnosticSignature
         }
@@ -228,6 +254,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         val feedMarkers = mutableListOf<FeedMarkerCandidate>()
         var storiesTrayBounds: Rect? = null
         var visitedNodes = 0
+        var navigationNodeCount = 0
 
         fun visit(node: AccessibilityNodeInfo, depth: Int, inheritedSelected: Boolean) {
             if (depth > MAX_TREE_DEPTH || visitedNodes >= MAX_TREE_NODES) return
@@ -255,6 +282,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 bounds.top <= screenHeight
 
             if (bottomNavigationZone) {
+                navigationNodeCount += 1
                 if (normalizedId.isNotBlank()) {
                     navigationIds += normalizedId
                     if (selected) selectedNavigationIds += normalizedId
@@ -282,8 +310,19 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 }
             }
 
-            for (index in 0 until node.childCount) {
-                val child = node.getChild(index) ?: continue
+            // Instagram's feed subtree can be very large and often precedes
+            // the bottom navigation in accessibility order. Visit lower-screen
+            // children first so tabs are inspected before the node budget is used.
+            val orderedChildren = (0 until node.childCount)
+                .mapNotNull { index ->
+                    node.getChild(index)?.let { child ->
+                        val childBounds = Rect()
+                        child.getBoundsInScreen(childBounds)
+                        child to childBounds.centerY()
+                    }
+                }
+                .sortedByDescending { it.second }
+            orderedChildren.forEach { (child, _) ->
                 visit(child, depth + 1, selected)
             }
         }
@@ -300,7 +339,9 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 surfaceResourceIds = surfaceIds
             ),
             feedMarkers = emptyList(),
-            storiesTrayBounds = storiesTrayBounds
+            storiesTrayBounds = storiesTrayBounds,
+            visitedNodes = visitedNodes,
+            navigationNodeCount = navigationNodeCount
         )
     }
 
@@ -627,7 +668,9 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
     private data class UiSnapshot(
         val signals: InstagramUiSignals,
         val feedMarkers: List<FeedMarkerCandidate>,
-        val storiesTrayBounds: Rect?
+        val storiesTrayBounds: Rect?,
+        val visitedNodes: Int,
+        val navigationNodeCount: Int
     )
 
     private data class FeedMarkerCandidate(
@@ -645,7 +688,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val MAX_TREE_DEPTH = 24
-        private const val MAX_TREE_NODES = 900
+        private const val MAX_TREE_NODES = 2500
         private const val MAX_ANCESTOR_SEARCH = 6
         private const val MAX_FEED_MARKERS = 6
         private const val MAX_SIMULTANEOUS_BLOCKERS = 3
