@@ -456,13 +456,13 @@ private fun ImplementationNotice(
                 )
             }
             Text(
-                "SocialPolice uses Android Accessibility to inspect Instagram's visible navigation controls and exact feed labels such as Sponsored and Suggested for you. It places a blocking overlay only when one of your selected rules matches.",
+                "Android sends the service lightweight app and window transition events so it knows when Instagram becomes active or is left. It traverses screen content only while Instagram is active, checking visible navigation controls and exact feed labels such as Sponsored and Suggested for you. It places a blocking overlay only when one of your selected rules matches.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 lineHeight = 16.sp
             )
             Text(
-                "Processing stays on this device. SocialPolice does not save message bodies, captions, usernames, passwords, or screenshots. It does not inspect the screen content of other apps. You can disable the service at any time in Android Accessibility settings.",
+                "Processing stays on this device. SocialPolice does not save message bodies, captions, usernames, passwords, or screenshots. Screen content from other apps is never traversed. You can disable the service at any time in Android Accessibility settings.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 lineHeight = 16.sp
