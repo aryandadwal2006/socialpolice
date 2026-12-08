@@ -456,7 +456,7 @@ private fun ImplementationNotice(
                 )
             }
             Text(
-                "Android sends the service lightweight app and window transition events so it knows when Instagram becomes active or is left. It traverses screen content only while Instagram is active, checking visible navigation controls and exact feed labels such as Sponsored and Suggested for you. It places a blocking overlay only when one of your selected rules matches.",
+                "Android sends lightweight app and window transition events so the service knows when Instagram becomes active or is left. It checks visible navigation controls and, on the Home feed only, temporarily compares accessible text with exact labels such as Sponsored and Suggested for you. This can include visible caption text in memory, but no inspected text is retained or uploaded. A blocking overlay appears only when one of your rules matches.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 lineHeight = 16.sp
