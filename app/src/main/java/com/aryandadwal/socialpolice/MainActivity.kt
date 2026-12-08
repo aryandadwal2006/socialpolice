@@ -6,7 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import com.aryandadwal.socialpolice.data.FilterControl
+import com.aryandadwal.socialpolice.data.ModePreset
 import com.aryandadwal.socialpolice.data.SettingsRepository
 import com.aryandadwal.socialpolice.ui.SocialPoliceApp
 import com.aryandadwal.socialpolice.ui.theme.SocialPoliceTheme
@@ -35,22 +39,23 @@ class SocialPoliceViewModel(
 
     val settings = settingsRepository.settings
 
-    fun selectPreset(preset: com.aryandadwal.socialpolice.data.ModePreset) {
-        settingsRepository.selectPresetInBackground(viewModelScope, preset)
+    fun selectPreset(preset: ModePreset) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsRepository.selectPreset(preset)
+        }
     }
 
-    fun setFilter(control: com.aryandadwal.socialpolice.data.FilterControl, enabled: Boolean) {
-        settingsRepository.setFilterInBackground(viewModelScope, control, enabled)
+    fun setFilter(control: FilterControl, enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsRepository.setFilter(control, enabled)
+        }
     }
 
     class Factory(
         private val repository: SettingsRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(
-            modelClass: Class<T>,
-            extras: CreationExtras
-        ): T {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(SocialPoliceViewModel::class.java)) {
                 return SocialPoliceViewModel(repository) as T
             }
