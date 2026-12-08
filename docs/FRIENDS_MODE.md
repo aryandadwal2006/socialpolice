@@ -17,6 +17,7 @@ This does not recreate Instagram's historical backend or guarantee that Instagra
 
 Keep:
 - followed-account posts,
+- stories from followed accounts,
 - direct messages,
 - profiles the user intentionally opens,
 - directly opened content shared by someone.
@@ -25,12 +26,11 @@ Hide:
 - Reels and the Reels tab,
 - Explore and discovery surfaces,
 - suggested posts and suggested accounts,
-- sponsored posts,
-- story tray and story viewer by default.
+- sponsored posts.
 
-### Friends + Stories
+### Following only
 
-Same as Friends, but stories from followed accounts remain available.
+Keep followed-account posts, direct messages, profiles, and directly shared content. Hide the story tray and story viewer as an additional reduction in surface area.
 
 ### Messages only
 
