@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.Message
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Sliders
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -582,7 +581,7 @@ private fun ModeOptionCard(
                         ModePreset.MESSAGES_ONLY -> Icons.Outlined.Message
                         ModePreset.FRIENDS_AND_STORIES -> Icons.Outlined.AutoAwesome
                         ModePreset.STRICT -> Icons.Outlined.Lock
-                        ModePreset.CUSTOM -> Icons.Outlined.Sliders
+                        ModePreset.CUSTOM -> Icons.Outlined.Tune
                     },
                     contentDescription = null,
                     tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
