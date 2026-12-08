@@ -7,7 +7,7 @@ import org.junit.Test
 class AppSettingsTest {
 
     @Test
-    fun friendsModeKeepsFollowedFeedAndHidesDiscoveryAndStories() {
+    fun friendsModeKeepsFollowedFeedStoriesAndHidesDiscovery() {
         val settings = AppSettings.forPreset(ModePreset.FRIENDS)
 
         assertTrue(settings.blockReels)
@@ -20,8 +20,8 @@ class AppSettingsTest {
     }
 
     @Test
-    fun friendsAndStoriesKeepsStoriesButHidesDiscovery() {
-        val settings = AppSettings.forPreset(ModePreset.FRIENDS_AND_STORIES)
+    fun followingOnlyHidesStoriesButKeepsFollowedFeed() {
+        val settings = AppSettings.forPreset(ModePreset.FOLLOWING_ONLY)
 
         assertTrue(settings.blockReels)
         assertTrue(settings.blockExplore)
