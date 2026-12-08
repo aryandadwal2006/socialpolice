@@ -3,15 +3,12 @@ package com.aryandadwal.socialpolice.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.io.IOException
 
 private val Context.socialPoliceDataStore by preferencesDataStore(name = "socialpolice_settings")
@@ -21,7 +18,7 @@ class SettingsRepository(context: Context) {
 
     val settings: Flow<AppSettings> = dataStore.data
         .catch { error ->
-            if (error is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            if (error is IOException) emit(emptyPreferences())
             else throw error
         }
         .map { preferences ->
@@ -72,21 +69,4 @@ class SettingsRepository(context: Context) {
         private val HIDE_STORIES = booleanPreferencesKey("hide_stories")
         private val HIDE_HOME_FEED = booleanPreferencesKey("hide_home_feed")
     }
-}
-
-// Small bridge so the first UI prototype can persist settings without introducing
-// dependency injection before the Android service boundary exists.
-fun SettingsRepository.selectPresetInBackground(
-    scope: CoroutineScope,
-    preset: ModePreset
-) {
-    scope.launch(Dispatchers.IO) { selectPreset(preset) }
-}
-
-fun SettingsRepository.setFilterInBackground(
-    scope: CoroutineScope,
-    control: FilterControl,
-    enabled: Boolean
-) {
-    scope.launch(Dispatchers.IO) { setFilter(control, enabled) }
 }
