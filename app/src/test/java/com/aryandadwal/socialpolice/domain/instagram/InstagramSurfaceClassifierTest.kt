@@ -16,13 +16,48 @@ class InstagramSurfaceClassifierTest {
         val match = classifier.classify(
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
-                navigationResourceIds = setOf("com.instagram.android:id/reels_tab")
+                navigationResourceIds = setOf("com.instagram.android:id/home_tab", "com.instagram.android:id/reels_tab"),
+                selectedNavigationResourceIds = setOf("com.instagram.android:id/reels_tab")
             )
         )
 
         assertEquals(InstagramSurface.REELS, match.surface)
         assertTrue(match.safeToEnforce)
         assertTrue(classifier.shouldBlock(match, AppSettings.forPreset(ModePreset.FRIENDS)))
+    }
+
+
+    @Test
+    fun visibleUnselectedTabsDoNotMakeClassificationAmbiguous() {
+        val match = classifier.classify(
+            InstagramUiSignals(
+                packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
+                navigationResourceIds = setOf(
+                    "home_tab",
+                    "reels_tab",
+                    "explore_tab",
+                    "direct_tab",
+                    "profile_tab"
+                ),
+                selectedNavigationResourceIds = setOf("reels_tab")
+            )
+        )
+
+        assertEquals(InstagramSurface.REELS, match.surface)
+        assertTrue(match.safeToEnforce)
+    }
+
+    @Test
+    fun ambiguousSelectedTabsFailOpen() {
+        val match = classifier.classify(
+            InstagramUiSignals(
+                packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
+                selectedNavigationResourceIds = setOf("reels_tab", "direct_tab")
+            )
+        )
+
+        assertEquals(InstagramSurface.UNKNOWN, match.surface)
+        assertFalse(match.safeToEnforce)
     }
 
     @Test
@@ -44,7 +79,8 @@ class InstagramSurfaceClassifierTest {
         val match = classifier.classify(
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
-                navigationResourceIds = setOf("direct_tab")
+                navigationResourceIds = setOf("home_tab", "reels_tab", "direct_tab"),
+                selectedNavigationResourceIds = setOf("direct_tab")
             )
         )
 
@@ -57,7 +93,8 @@ class InstagramSurfaceClassifierTest {
         val match = classifier.classify(
             InstagramUiSignals(
                 packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
-                navigationResourceIds = setOf("reels_tab", "direct_tab")
+                navigationResourceIds = setOf("home_tab", "reels_tab", "direct_tab"),
+                selectedNavigationResourceIds = setOf("reels_tab", "direct_tab")
             )
         )
 
@@ -70,7 +107,8 @@ class InstagramSurfaceClassifierTest {
         val match = classifier.classify(
             InstagramUiSignals(
                 packageName = "com.google.android.youtube",
-                navigationResourceIds = setOf("reels_tab")
+                navigationResourceIds = setOf("home_tab", "reels_tab"),
+                selectedNavigationResourceIds = setOf("reels_tab")
             )
         )
 

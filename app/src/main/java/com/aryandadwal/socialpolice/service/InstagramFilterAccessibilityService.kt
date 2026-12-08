@@ -224,6 +224,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         val navigationIds = linkedSetOf<String>()
         val navigationLabels = linkedSetOf<String>()
         val selectedNavigationLabels = linkedSetOf<String>()
+        val selectedNavigationIds = linkedSetOf<String>()
         val surfaceIds = linkedSetOf<String>()
         val feedMarkers = mutableListOf<FeedMarkerCandidate>()
         var storiesTrayBounds: Rect? = null
@@ -255,7 +256,10 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 bounds.top <= screenHeight
 
             if (bottomNavigationZone) {
-                if (normalizedId.isNotBlank()) navigationIds += normalizedId
+                if (normalizedId.isNotBlank()) {
+                    navigationIds += normalizedId
+                    if (selected) selectedNavigationIds += normalizedId
+                }
                 if (!nodeValue.isNullOrBlank()) {
                     val label = nodeValue.trim()
                     navigationLabels += label
@@ -293,6 +297,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
                 navigationResourceIds = navigationIds,
                 navigationLabels = navigationLabels,
                 selectedNavigationLabels = selectedNavigationLabels,
+                selectedNavigationResourceIds = selectedNavigationIds,
                 surfaceResourceIds = surfaceIds
             ),
             feedMarkers = emptyList(),

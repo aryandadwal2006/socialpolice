@@ -18,6 +18,7 @@ data class InstagramUiSignals(
     val navigationResourceIds: Set<String> = emptySet(),
     val navigationLabels: Set<String> = emptySet(),
     val selectedNavigationLabels: Set<String> = emptySet(),
+    val selectedNavigationResourceIds: Set<String> = emptySet(),
     val surfaceResourceIds: Set<String> = emptySet()
 )
 
@@ -54,15 +55,21 @@ class InstagramSurfaceClassifier(
             )
         }
 
-        val ids = signals.navigationResourceIds.map(::normalize).toSet()
+        // All bottom-navigation tabs are visible together. Only IDs carried
+        // by a selected node can identify the active tab.
+        val selectedIds = signals.selectedNavigationResourceIds.map(::normalize).toSet()
         val resourceMatches = RESOURCE_SIGNATURES
-            .filterValues { candidates -> candidates.any { normalize(it) in ids } }
+            .filterValues { candidates -> candidates.any { normalize(it) in selectedIds } }
             .keys
 
         if (resourceMatches.size == 1) {
-            return SurfaceClassification(resourceMatches.first(), 0.99f, "navigation_resource_id")
+            return SurfaceClassification(
+                resourceMatches.first(),
+                0.99f,
+                "selected_navigation_resource_id"
+            )
         }
-        if (resourceMatches.size > 1) return unknown("conflicting_navigation_resource_ids")
+        if (resourceMatches.size > 1) return unknown("conflicting_selected_navigation_resource_ids")
 
         val selectedLabels = signals.selectedNavigationLabels.map(::normalize).toSet()
         val selectedMatches = LABEL_SIGNATURES
