@@ -112,8 +112,10 @@ class InstagramSurfaceClassifier(
             InstagramSurface.STORY_VIEWER -> settings.hideStories
             InstagramSurface.DM_INBOX,
             InstagramSurface.DM_THREAD,
-            InstagramSurface.PROFILE,
             InstagramSurface.UNKNOWN -> false
+            InstagramSurface.PROFILE ->
+                settings.preset == ModePreset.MESSAGES_ONLY ||
+                settings.preset == ModePreset.STRICT
         }
     }
 

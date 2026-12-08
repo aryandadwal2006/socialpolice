@@ -89,6 +89,28 @@ class InstagramSurfaceClassifierTest {
     }
 
     @Test
+    fun messagesOnlyAndStrictBlockProfilesButKeepDirectMessages() {
+        val profile = classifier.classify(
+            InstagramUiSignals(
+                packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
+                navigationResourceIds = setOf("profile_tab")
+            )
+        )
+        val directMessages = classifier.classify(
+            InstagramUiSignals(
+                packageName = InstagramSurfaceClassifier.INSTAGRAM_PACKAGE,
+                navigationResourceIds = setOf("direct_tab")
+            )
+        )
+
+        assertTrue(classifier.shouldBlock(profile, AppSettings.forPreset(ModePreset.MESSAGES_ONLY)))
+        assertTrue(classifier.shouldBlock(profile, AppSettings.forPreset(ModePreset.STRICT)))
+        assertFalse(classifier.shouldBlock(profile, AppSettings.forPreset(ModePreset.FRIENDS)))
+        assertFalse(classifier.shouldBlock(directMessages, AppSettings.forPreset(ModePreset.MESSAGES_ONLY)))
+        assertFalse(classifier.shouldBlock(directMessages, AppSettings.forPreset(ModePreset.STRICT)))
+    }
+
+    @Test
     fun conflictingSignalsFailOpen() {
         val match = classifier.classify(
             InstagramUiSignals(
