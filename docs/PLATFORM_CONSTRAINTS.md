@@ -53,6 +53,14 @@ Accessibility services can observe window and UI events and are used by some dig
 
 Current Google Play policy states that Accessibility API cannot be used to bypass platform security/privacy controls or to power an app that autonomously initiates, plans, and executes actions or decisions. Non-accessibility apps must follow disclosure, consent, and declaration requirements, and must use narrower APIs where possible.
 
+Current prototype boundary:
+- SocialPolice declares a dedicated AccessibilityService, but does not claim to be an accessibility tool. The user has to turn it on explicitly in Android settings after an in-app disclosure.
+- The service uses accessibility overlays; it does not request the general draw-over-other-apps permission.
+- It uses event package names to notice foreground-app changes, but only traverses the accessibility tree when the active package is Instagram.
+- Its current matching logic is limited to bottom-navigation resource IDs / selected labels, known story-viewer resource IDs, and exact feed markers such as Sponsored and Suggested for you. It does not read or persist arbitrary feed text.
+- Unknown layouts fail open. Instagram can rename resource IDs, alter the bottom navigation, or omit accessible labels, so this implementation is a device-validation prototype rather than a compatibility guarantee.
+- The Activity screen stores only coarse surface names and filter counts in local preferences. No content or screenshots are uploaded.
+
 Consequences:
 - Do not build the future AI agent around Accessibility UI automation.
 - Do not use it to simulate arbitrary DM sending, dating outreach, or autonomous app navigation.

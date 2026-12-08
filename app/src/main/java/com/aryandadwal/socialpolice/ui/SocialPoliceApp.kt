@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -79,8 +80,13 @@ private enum class MainTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun SocialPoliceApp(viewModel: SocialPoliceViewModel) {
+fun SocialPoliceApp(
+    viewModel: SocialPoliceViewModel,
+    onEnableFiltering: () -> Unit
+) {
     val settings by viewModel.settings.collectAsState(initial = AppSettings())
+    val accessibilityEnabled by viewModel.accessibilityEnabled.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
 
     Scaffold(
@@ -118,15 +124,22 @@ fun SocialPoliceApp(viewModel: SocialPoliceViewModel) {
             when (selectedTab) {
                 MainTab.HOME -> HomeScreen(
                     settings = settings,
+                    accessibilityEnabled = accessibilityEnabled,
+                    onEnableFiltering = onEnableFiltering,
                     onOpenModes = { selectedTab = MainTab.MODES }
                 )
                 MainTab.MODES -> ModesScreen(
                     settings = settings,
+                    accessibilityEnabled = accessibilityEnabled,
+                    onEnableFiltering = onEnableFiltering,
                     onSelectPreset = viewModel::selectPreset,
                     onToggleFilter = viewModel::setFilter
                 )
-                MainTab.ACTIVITY -> ActivityScreen()
-                MainTab.SETTINGS -> SettingsScreen()
+                MainTab.ACTIVITY -> ActivityScreen(diagnostics = diagnostics)
+                MainTab.SETTINGS -> SettingsScreen(
+                    accessibilityEnabled = accessibilityEnabled,
+                    onEnableFiltering = onEnableFiltering
+                )
             }
         }
     }
@@ -135,6 +148,8 @@ fun SocialPoliceApp(viewModel: SocialPoliceViewModel) {
 @Composable
 private fun HomeScreen(
     settings: AppSettings,
+    accessibilityEnabled: Boolean,
+    onEnableFiltering: () -> Unit,
     onOpenModes: () -> Unit
 ) {
     Column(
@@ -172,6 +187,11 @@ private fun HomeScreen(
             onClick = onOpenModes
         )
 
+        ImplementationNotice(
+            accessibilityEnabled = accessibilityEnabled,
+            onEnableFiltering = onEnableFiltering
+        )
+
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(
                 title = "Your social apps",
@@ -182,7 +202,7 @@ private fun HomeScreen(
                 name = "Instagram",
                 subtitle = settings.preset.title + " profile",
                 icon = Icons.Outlined.Message,
-                status = "Settings saved on this device",
+                status = if (accessibilityEnabled) "Instagram filtering service enabled" else "Filtering service not enabled",
                 onClick = onOpenModes
             )
             AppSummaryCard(
@@ -195,7 +215,6 @@ private fun HomeScreen(
             )
         }
 
-        ImplementationNotice()
     }
 }
 
@@ -408,31 +427,62 @@ private fun AppSummaryCard(
 }
 
 @Composable
-private fun ImplementationNotice() {
+private fun ImplementationNotice(
+    accessibilityEnabled: Boolean,
+    onEnableFiltering: () -> Unit
+) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
         shape = RoundedCornerShape(18.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(15.dp),
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            androidx.compose.material3.Icon(
-                Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(19.dp)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Filtering engine is next", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.Icon(
+                    Icons.Outlined.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
                 Text(
-                    "Your profile is saved locally. Native Instagram filtering is not connected in this build yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
+                    if (accessibilityEnabled) "Instagram filtering is enabled" else "Connect Instagram filtering",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 )
             }
+            Text(
+                "SocialPolice uses Android Accessibility to inspect Instagram's visible navigation controls and exact feed labels such as Sponsored and Suggested for you. It places a blocking overlay only when one of your selected rules matches.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+            Text(
+                "Processing stays on this device. SocialPolice does not save message bodies, captions, usernames, passwords, or screenshots. It does not inspect the screen content of other apps. You can disable the service at any time in Android Accessibility settings.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+            Button(
+                onClick = onEnableFiltering,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (accessibilityEnabled) "Review Android Accessibility settings"
+                    else "I understand, open Accessibility settings"
+                )
+            }
+            Text(
+                if (accessibilityEnabled) "Service status: enabled on this device"
+                else "The filter does nothing until you enable the SocialPolice service in the next screen.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+                lineHeight = 14.sp
+            )
         }
     }
 }
@@ -440,6 +490,8 @@ private fun ImplementationNotice() {
 @Composable
 private fun ModesScreen(
     settings: AppSettings,
+    accessibilityEnabled: Boolean,
+    onEnableFiltering: () -> Unit,
     onSelectPreset: (ModePreset) -> Unit,
     onToggleFilter: (FilterControl, Boolean) -> Unit
 ) {
@@ -536,7 +588,10 @@ private fun ModesScreen(
             }
         }
 
-        ImplementationNotice()
+        ImplementationNotice(
+            accessibilityEnabled = accessibilityEnabled,
+            onEnableFiltering = onEnableFiltering
+        )
     }
 }
 
@@ -663,7 +718,7 @@ private fun ToggleDivider() {
 }
 
 @Composable
-private fun ActivityScreen() {
+private fun ActivityScreen(diagnostics: com.aryandadwal.socialpolice.service.FilterDiagnosticsSnapshot) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -702,12 +757,20 @@ private fun ActivityScreen() {
                         modifier = Modifier.size(27.dp)
                     )
                 }
-                Text("Your activity will appear here", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text("On-device filter diagnostics", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
-                    "Usage measurement is the next engineering step. Nothing is being tracked in this prototype.",
+                    "This screen stores only coarse surface names and filter event counts. No post text or private messages are saved.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     lineHeight = 18.sp
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                DiagnosticRow("Last detected surface", diagnostics.lastSurface)
+                DiagnosticRow("Last filter action", diagnostics.lastAction)
+                DiagnosticRow("Filter events", diagnostics.blockedEvents.toString())
+                DiagnosticRow(
+                    "Service connection",
+                    if (diagnostics.serviceConnected) "Connected" else "Not currently connected"
                 )
             }
         }
@@ -715,7 +778,22 @@ private fun ActivityScreen() {
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun DiagnosticRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        Text(value, fontWeight = FontWeight.Medium, fontSize = 11.sp, maxLines = 2)
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    accessibilityEnabled: Boolean,
+    onEnableFiltering: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -729,17 +807,21 @@ private fun SettingsScreen() {
             title = "Settings",
             description = "Your rules, your permissions, your data."
         )
+        ImplementationNotice(
+            accessibilityEnabled = accessibilityEnabled,
+            onEnableFiltering = onEnableFiltering
+        )
         SettingsGroup(title = "Device protection") {
             SettingsInfoRow(
                 icon = Icons.Outlined.Shield,
                 title = "Instagram filtering",
-                subtitle = "Not connected yet · service implementation pending"
+                subtitle = if (accessibilityEnabled) "Accessibility service enabled" else "Accessibility service disabled"
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             SettingsInfoRow(
                 icon = Icons.Outlined.Lock,
                 title = "Accessibility permission",
-                subtitle = "Will be requested only when native filtering is ready"
+                subtitle = "Managed by Android. You can revoke it at any time in system settings."
             )
         }
         SettingsGroup(title = "Privacy") {
@@ -751,8 +833,8 @@ private fun SettingsScreen() {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             SettingsInfoRow(
                 icon = Icons.Outlined.VisibilityOff,
-                title = "No message access",
-                subtitle = "This build does not read notifications or DMs"
+                title = "Message privacy",
+                subtitle = "Message bodies, captions, usernames and screenshots are not stored or inspected"
             )
         }
         SettingsGroup(title = "About") {

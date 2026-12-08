@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SocialPolice</string>
+    <string name="accessibility_service_label">SocialPolice Instagram filter</string>
+    <string name="accessibility_service_description">Applies the Instagram surfaces and feed labels that you choose to block. Inspects only Instagram's visible navigation controls and explicit labels such as Sponsored or Suggested for you. All matching happens on this device. It does not save message bodies, captions, usernames, passwords, or screenshots. You can turn this service off at any time in Android Accessibility settings.</string>
 </resources>

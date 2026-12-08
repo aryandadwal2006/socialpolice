@@ -13,16 +13,12 @@ enum class InstagramSurface {
     UNKNOWN
 }
 
-/**
- * Normalized signals extracted from the Instagram navigation chrome only.
- *
- * Do not populate these sets from arbitrary post captions, message bodies,
- * usernames, OCR, screenshots, or other user-generated content.
- */
 data class InstagramUiSignals(
     val packageName: String,
     val navigationResourceIds: Set<String> = emptySet(),
-    val navigationLabels: Set<String> = emptySet()
+    val navigationLabels: Set<String> = emptySet(),
+    val selectedNavigationLabels: Set<String> = emptySet(),
+    val surfaceResourceIds: Set<String> = emptySet()
 )
 
 data class SurfaceClassification(
@@ -39,53 +35,62 @@ data class SurfaceClassification(
 }
 
 /**
- * This is a conservative first-pass classifier, not a claim that the
- * candidate resource identifiers are stable across Instagram releases.
- * Validate identifiers against real app versions before connecting it to
- * an AccessibilityService. Unknown and ambiguous surfaces fail open.
+ * Conservative navigation classifier. Resource IDs are considered only after
+ * the service has restricted them to the bottom navigation region. A selected
+ * accessibility label can also identify a tab. Unselected labels alone fail open.
  */
 class InstagramSurfaceClassifier(
     private val targetPackage: String = INSTAGRAM_PACKAGE
 ) {
     fun classify(signals: InstagramUiSignals): SurfaceClassification {
-        if (signals.packageName != targetPackage) {
-            return unknown("not_target_package")
+        if (signals.packageName != targetPackage) return unknown("not_target_package")
+
+        val surfaceIds = signals.surfaceResourceIds.map(::normalize).toSet()
+        if (STORY_VIEWER_IDS.any { normalize(it) in surfaceIds }) {
+            return SurfaceClassification(
+                InstagramSurface.STORY_VIEWER,
+                0.98f,
+                "story_viewer_resource_id"
+            )
         }
 
         val ids = signals.navigationResourceIds.map(::normalize).toSet()
-        val labels = signals.navigationLabels.map(::normalize).toSet()
-
         val resourceMatches = RESOURCE_SIGNATURES
             .filterValues { candidates -> candidates.any { normalize(it) in ids } }
             .keys
 
         if (resourceMatches.size == 1) {
+            return SurfaceClassification(resourceMatches.first(), 0.99f, "navigation_resource_id")
+        }
+        if (resourceMatches.size > 1) return unknown("conflicting_navigation_resource_ids")
+
+        val selectedLabels = signals.selectedNavigationLabels.map(::normalize).toSet()
+        val selectedMatches = LABEL_SIGNATURES
+            .filterValues { candidates -> candidates.any { normalize(it) in selectedLabels } }
+            .keys
+
+        if (selectedMatches.size == 1) {
             return SurfaceClassification(
-                surface = resourceMatches.first(),
-                confidence = 0.99f,
-                reason = "known_navigation_resource_id"
+                selectedMatches.first(),
+                0.96f,
+                "selected_navigation_label"
             )
         }
+        if (selectedMatches.size > 1) return unknown("conflicting_selected_navigation_labels")
 
-        if (resourceMatches.size > 1) {
-            return unknown("conflicting_navigation_resource_ids")
-        }
-
+        val labels = signals.navigationLabels.map(::normalize).toSet()
         val labelMatches = LABEL_SIGNATURES
             .filterValues { candidates -> candidates.any { normalize(it) in labels } }
             .keys
 
         if (labelMatches.size == 1) {
             return SurfaceClassification(
-                surface = labelMatches.first(),
-                confidence = 0.72f,
-                reason = "navigation_label_only"
+                labelMatches.first(),
+                0.72f,
+                "unselected_navigation_label"
             )
         }
-
-        if (labelMatches.size > 1) {
-            return unknown("ambiguous_navigation_labels")
-        }
+        if (labelMatches.size > 1) return unknown("ambiguous_navigation_labels")
 
         return unknown("no_known_signature")
     }
@@ -105,11 +110,8 @@ class InstagramSurfaceClassifier(
         }
     }
 
-    private fun unknown(reason: String) = SurfaceClassification(
-        surface = InstagramSurface.UNKNOWN,
-        confidence = 0f,
-        reason = reason
-    )
+    private fun unknown(reason: String) =
+        SurfaceClassification(InstagramSurface.UNKNOWN, 0f, reason)
 
     private fun normalize(value: String): String =
         value.lowercase().substringAfterLast('/').replace("-", "_").replace(" ", "_")
@@ -117,24 +119,26 @@ class InstagramSurfaceClassifier(
     companion object {
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
 
-        // Candidate IDs only. Confirm them on actual supported builds before enforcement.
+        private val STORY_VIEWER_IDS = setOf(
+            "story_viewer",
+            "story_viewer_container",
+            "story_viewer_root"
+        )
+
         private val RESOURCE_SIGNATURES = mapOf(
             InstagramSurface.REELS to setOf("reels_tab", "tab_reels", "clips_tab", "tab_clips"),
             InstagramSurface.EXPLORE to setOf("explore_tab", "tab_explore", "search_discover_tab"),
             InstagramSurface.HOME_FEED to setOf("home_tab", "tab_home", "feed_tab"),
             InstagramSurface.DM_INBOX to setOf("direct_tab", "tab_direct", "direct_inbox_tab"),
-            InstagramSurface.STORY_VIEWER to setOf("story_viewer", "story_viewer_container"),
             InstagramSurface.DM_THREAD to setOf("direct_thread", "message_thread"),
             InstagramSurface.PROFILE to setOf("profile_tab", "tab_profile")
         )
 
-        // Labels are useful for diagnostics, but never sufficient for blocking.
         private val LABEL_SIGNATURES = mapOf(
             InstagramSurface.REELS to setOf("reels"),
-            InstagramSurface.EXPLORE to setOf("explore"),
+            InstagramSurface.EXPLORE to setOf("explore", "search_and_explore"),
             InstagramSurface.HOME_FEED to setOf("home"),
-            InstagramSurface.DM_INBOX to setOf("messages", "direct"),
-            InstagramSurface.STORY_VIEWER to setOf("stories", "story"),
+            InstagramSurface.DM_INBOX to setOf("messages", "direct", "messenger"),
             InstagramSurface.PROFILE to setOf("profile")
         )
     }

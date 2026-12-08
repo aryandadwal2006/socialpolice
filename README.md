@@ -46,7 +46,7 @@ Never silently impersonate the user. Never initiate contact, make commitments, s
 
 ## Android application
 
-Open the repository in Android Studio and sync the Gradle project. The initial application lives in `app/` and uses Kotlin, Jetpack Compose, Material 3, and Preferences DataStore. The project pins Android Gradle Plugin 9.3.0, Kotlin Compose Compiler plugin 2.5.0, Gradle 9.5.0, and Compose BOM 2026.12.00. The Gradle wrapper properties are present; generate wrapper scripts/JAR through Android Studio or `gradle wrapper --gradle-version 9.5.0` if your environment requires them.
+Open the repository in Android Studio and sync the Gradle project. The initial application lives in `app/` and uses Kotlin, Jetpack Compose, Material 3, and Preferences DataStore. The project pins Android Gradle Plugin 9.3.0, Kotlin Compose plugin 2.5.0, Gradle 9.5.0, and Compose BOM 2025.10.00. The Gradle wrapper properties are present; generate wrapper scripts/JAR through Android Studio or `gradle wrapper --gradle-version 9.5.0` if your environment requires them.
 
 ## Initial technical direction
 
@@ -61,7 +61,7 @@ Open the repository in Android Studio and sync the Gradle project. The initial a
 
 ## Current status
 
-Android project initialized with a native Jetpack Compose interface, locally persisted Instagram mode preferences, and Home / Modes / Activity / Settings navigation. Friends Mode, Messages Only, Friends + Stories, Strict, and custom filter settings are represented in the UI. Native Instagram filtering is **not connected yet**; the current build is a functional settings/UI prototype. The next implementation task is a narrowly scoped Android AccessibilityService feasibility prototype, with explicit user disclosure and a device compatibility test matrix.
+Android app now includes a user-enabled AccessibilityService prototype for Instagram. It classifies selected bottom-navigation controls, blocks configured Home / Reels / Explore / Story Viewer surfaces with an accessibility overlay, can cover feed cards carrying explicit Sponsored / Suggested for you labels, and provides a user-triggered Skip this post action. Preferences remain local in DataStore and coarse diagnostics remain local in SharedPreferences. The service never stores screen text, captions, usernames, message bodies, passwords, or screenshots. Instagram UI identifiers and accessibility semantics vary by app version, so the classifier deliberately fails open when it cannot identify a surface confidently. The build and unit tests run in GitHub Actions; real-device validation is still required before treating any detection rule as supported.
 
 ## Non-negotiable principles
 
@@ -73,3 +73,16 @@ Android project initialized with a native Jetpack Compose interface, locally per
 6. No fake engagement, deceptive impersonation, spam, or platform-policy workarounds.
 7. Show why an intervention happened and provide an undo or pause path.
 8. Measure meaningful outcomes, not just time inside SocialPolice.
+
+
+## Enabling Instagram filtering
+
+1. Install the debug APK and open SocialPolice.
+2. Choose a mode. Friends mode hides configured discovery surfaces while retaining Instagram's messaging entry point.
+3. Read the on-screen accessibility disclosure and tap **I understand, open Accessibility settings**.
+4. In Android Accessibility settings, enable **SocialPolice Instagram filter**.
+5. Return to Instagram. The service is user-revocable from the same Android settings page.
+
+The service uses an Android accessibility overlay, not the general "display over other apps" permission. Its target package is Instagram. It reads selected navigation labels and a small exact-match allow-list of feed labels, then evaluates them locally. It does not retain the inspected text. Post-level blocking is currently based on accessible labels exposed by Instagram, and may not trigger if Instagram changes or omits those labels.
+
+The accessibility API is sensitive and Google Play distribution requires a separate policy/declaration review for this non-disability use case. The debug APK is for controlled sideload/device testing, not a Play Store release. See [Android accessibility-service documentation](https://developer.android.com/guide/topics/ui/accessibility/service) and [Google Play accessibility policy](https://support.google.com/googleplay/android-developer/answer/18265346).
