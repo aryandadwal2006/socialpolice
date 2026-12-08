@@ -298,7 +298,7 @@ private fun FriendsModeHero(
                     text = when (preset) {
                         ModePreset.MESSAGES_ONLY -> "Just conversations. No feed to fall into."
                         ModePreset.STRICT -> "Only the interactions you choose to open."
-                        ModePreset.FOLLOWING_ONLY -> "Follow your people. Keep their stories."
+                        ModePreset.FOLLOWING_ONLY -> "Followed posts. No story tray."
                         else -> "Keep up with people. Lose the noise."
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -461,7 +461,7 @@ private fun ModesScreen(
             listOf(
                 ModePreset.FRIENDS,
                 ModePreset.MESSAGES_ONLY,
-                ModePreset.FRIENDS_AND_STORIES,
+                ModePreset.FOLLOWING_ONLY,
                 ModePreset.STRICT
             ).forEach { preset ->
                 ModeOptionCard(
@@ -547,9 +547,9 @@ private fun ModeOptionCard(
     onClick: () -> Unit
 ) {
     val detail = when (preset) {
-        ModePreset.FRIENDS -> "Followed posts and DMs. Stories hidden."
+        ModePreset.FRIENDS -> "Followed posts, stories and DMs. No discovery."
         ModePreset.MESSAGES_ONLY -> "DMs only. No feed, stories or discovery."
-        ModePreset.FRIENDS_AND_STORIES -> "Your followed accounts, their stories and DMs."
+        ModePreset.FOLLOWING_ONLY -> "Followed posts and DMs. Story tray hidden."
         ModePreset.STRICT -> "DMs and content opened from a direct share."
         ModePreset.CUSTOM -> "Your own combination."
     }
@@ -579,7 +579,7 @@ private fun ModeOptionCard(
                     when (preset) {
                         ModePreset.FRIENDS -> Icons.Outlined.Spa
                         ModePreset.MESSAGES_ONLY -> Icons.Outlined.Message
-                        ModePreset.FRIENDS_AND_STORIES -> Icons.Outlined.AutoAwesome
+                        ModePreset.FOLLOWING_ONLY -> Icons.Outlined.AutoAwesome
                         ModePreset.STRICT -> Icons.Outlined.Lock
                         ModePreset.CUSTOM -> Icons.Outlined.Tune
                     },
