@@ -14,7 +14,7 @@ class AppSettingsTest {
         assertTrue(settings.blockExplore)
         assertTrue(settings.blockSuggestedPosts)
         assertTrue(settings.blockSponsoredContent)
-        assertTrue(settings.hideStories)
+        assertFalse(settings.hideStories)
         assertFalse(settings.hideHomeFeed)
         assertTrue(settings.allowDirectShares)
     }
@@ -26,7 +26,7 @@ class AppSettingsTest {
         assertTrue(settings.blockReels)
         assertTrue(settings.blockExplore)
         assertTrue(settings.blockSuggestedPosts)
-        assertFalse(settings.hideStories)
+        assertTrue(settings.hideStories)
         assertFalse(settings.hideHomeFeed)
     }
 
