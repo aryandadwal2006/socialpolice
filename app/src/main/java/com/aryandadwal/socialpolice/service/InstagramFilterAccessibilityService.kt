@@ -108,7 +108,9 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED
+        ) {
             recordNavigationTap(event)
         }
         scheduleInspection(140)
@@ -297,7 +299,7 @@ class InstagramFilterAccessibilityService : AccessibilityService() {
         bounds: Rect,
         screenHeight: Int
     ): String? {
-        val label = rawLabel?.trim()?.lowercase()?.replace(Regex("\\s+"), " ") ?: return null
+        val label = rawLabel?.trim()?.lowercase()?.replace(Regex("\\s+"), " ")
         val inBottomNavigation = bounds.height() > 0 &&
             bounds.top >= (screenHeight * NAVIGATION_ZONE_TOP_FRACTION).toInt()
         val knownTabId = isKnownNavigationResourceId(resourceId)
