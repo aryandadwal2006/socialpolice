@@ -1,6 +1,7 @@
 package com.aryandadwal.socialpolice.domain.instagram
 
 import com.aryandadwal.socialpolice.data.AppSettings
+import com.aryandadwal.socialpolice.data.ModePreset
 
 enum class InstagramSurface {
     HOME_FEED,
