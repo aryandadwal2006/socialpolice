@@ -298,7 +298,7 @@ private fun FriendsModeHero(
                     text = when (preset) {
                         ModePreset.MESSAGES_ONLY -> "Just conversations. No feed to fall into."
                         ModePreset.STRICT -> "Only the interactions you choose to open."
-                        ModePreset.FRIENDS_AND_STORIES -> "Follow your people. Keep their stories."
+                        ModePreset.FOLLOWING_ONLY -> "Follow your people. Keep their stories."
                         else -> "Keep up with people. Lose the noise."
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -548,7 +548,7 @@ private fun ModeOptionCard(
 ) {
     val detail = when (preset) {
         ModePreset.FRIENDS -> "Followed posts and DMs. Stories hidden."
-        ModePreset.MESSAGES_ONLY -> "DMs first. No home feed, stories or discovery."
+        ModePreset.MESSAGES_ONLY -> "DMs only. No feed, stories or discovery."
         ModePreset.FRIENDS_AND_STORIES -> "Your followed accounts, their stories and DMs."
         ModePreset.STRICT -> "DMs and content opened from a direct share."
         ModePreset.CUSTOM -> "Your own combination."
